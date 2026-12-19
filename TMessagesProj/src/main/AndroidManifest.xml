@@ -118,6 +118,7 @@
     <!-- AyuGram: remove for release `usesCleartextTraffic` -->
     <application
         android:name=".ApplicationLoader"
+        android:label="@string/AppName"
         android:allowAudioPlaybackCapture="true"
         android:allowBackup="true"
         android:backupAgent=".BackupAgent"
@@ -138,9 +139,11 @@
             android:value="@string/MAPS_V2_API" />
 
         <activity-alias
-            android:name="com.exteragram.messenger.DefaultIcon"
+            android:name="com.tyuebx.gram.DefaultIcon"
             android:enabled="true"
             android:exported="true"
+            android:icon="@drawable/ic_tyuebx_launcher"
+            android:roundIcon="@drawable/ic_tyuebx_launcher"
             android:targetActivity="org.telegram.ui.LaunchActivity">
 
             <intent-filter>
