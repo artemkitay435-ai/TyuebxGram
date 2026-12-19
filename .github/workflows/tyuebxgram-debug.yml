@@ -1,10 +1,10 @@
-name: TyuebxGram debug APK
+name: TyuebxGram debug APK (public-source test)
 
 on:
   workflow_dispatch:
   push:
     branches:
-      - tyuebxgram-build
+      - tyuebxgram-public-build-test
 
 permissions:
   contents: read
@@ -14,12 +14,11 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 120
     steps:
-      - name: Checkout source and submodules
+      - name: Checkout public source (without unavailable submodule)
         uses: actions/checkout@v4
         with:
-          submodules: recursive
+          submodules: false
           fetch-depth: 0
-          token: ${{ secrets.GH_TOKEN != '' && secrets.GH_TOKEN || github.token }}
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -43,8 +42,6 @@ jobs:
           APP_HASH = "eb06d4abfb49dc3eeb1aeb98ae0f581e"
           MAPS_V2_API =
           EOF
-          # A local Firebase placeholder prevents the upstream AyuGram Firebase
-          # project configuration from being reused by this fork's build.
           mkdir -p TMessagesProj
           cat > TMessagesProj/google-services.json <<'EOF'
           {
@@ -65,26 +62,21 @@ jobs:
           }
           EOF
 
-      - name: Verify proprietary source submodule
-        run: |
-          test -d TMessagesProj/src/main/java/com/radolyn/ayugram/proprietary/.git || test -f TMessagesProj/src/main/java/com/radolyn/ayugram/proprietary/AyuMessageUtils.java || {
-            echo "::error::AyuGram proprietary submodule is unavailable or incomplete. Add a repository-access token as the GH_TOKEN Actions secret if the submodule is private."
-            exit 1
-          }
-
-      - name: Build universal debug APK
+      - name: Build universal debug APK (diagnostic)
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon --stacktrace assembleAfatDebug
 
       - name: Calculate APK checksum
+        if: success()
         run: |
           find TMessagesProj/build/outputs/apk/afat/debug -maxdepth 1 -type f -name '*.apk' -print0 | xargs -0 sha256sum | tee apk-sha256.txt
 
       - name: Upload APK artifact
+        if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: TyuebxGram-debug-${{ github.sha }}
+          name: TyuebxGram-public-test-${{ github.sha }}
           path: |
             TMessagesProj/build/outputs/apk/afat/debug/*.apk
             apk-sha256.txt
