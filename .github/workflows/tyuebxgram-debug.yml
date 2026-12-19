@@ -66,6 +66,62 @@ jobs:
           }
           EOF
 
+      - name: Restore open-source AyuGram compatibility sources
+        shell: bash
+        run: |
+          # Pinned GPL-2.0 source snapshot from soundgram-project/SoundGram.
+          # The original AyuGram proprietary submodule is unavailable.
+          SOURCE_BASE="https://raw.githubusercontent.com/soundgram-project/SoundGram/b489ce80fdc5390844902582d50b0476a6278d78/TMessagesProj/src/main/java"
+          TARGET="TMessagesProj/src/main/java/com/radolyn/ayugram/proprietary"
+          mkdir -p "$TARGET"
+          curl --fail --location --retry 3 "$SOURCE_BASE/com/radolyn/ayugram/proprietary/AyuMessageUtils.java" -o "$TARGET/AyuMessageUtils.java"
+          curl --fail --location --retry 3 "$SOURCE_BASE/com/radolyn/ayugram/proprietary/AyuHistoryHook.java" -o "$TARGET/AyuHistoryHook.java"
+
+          # Compatibility bridge: this TyuebxGram base stores these switches in AyuConfig.
+          mkdir -p TMessagesProj/src/main/java/xyz/nextalone/nagram
+          cat > TMessagesProj/src/main/java/xyz/nextalone/nagram/NaConfig.java <<'EOF'
+          package xyz.nextalone.nagram;
+
+          import com.radolyn.ayugram.AyuConfig;
+          import java.util.function.BooleanSupplier;
+
+          public final class NaConfig {
+              public static final NaConfig INSTANCE = new NaConfig();
+
+              public Flag getMessageSavingSaveMedia() {
+                  return new Flag(() -> AyuConfig.saveMedia);
+              }
+              public Flag getSaveMediaInPrivateChats() {
+                  return new Flag(() -> AyuConfig.saveMediaInPrivateChats);
+              }
+              public Flag getSaveMediaInPublicChannels() {
+                  return new Flag(() -> AyuConfig.saveMediaInPublicChannels);
+              }
+              public Flag getSaveMediaInPrivateChannels() {
+                  return new Flag(() -> AyuConfig.saveMediaInPrivateChannels);
+              }
+              public Flag getSaveMediaInPublicGroups() {
+                  return new Flag(() -> AyuConfig.saveMediaInPublicGroups);
+              }
+              public Flag getSaveMediaInPrivateGroups() {
+                  return new Flag(() -> AyuConfig.saveMediaInPrivateGroups);
+              }
+              public Flag getEnableSaveDeletedMessages() {
+                  return new Flag(() -> AyuConfig.saveDeletedMessages);
+              }
+
+              public static final class Flag {
+                  private final BooleanSupplier supplier;
+                  private Flag(BooleanSupplier supplier) {
+                      this.supplier = supplier;
+                  }
+                  public boolean Bool() {
+                      return supplier.getAsBoolean();
+                  }
+              }
+          }
+          EOF
+
       - name: Build universal debug APK (diagnostic)
         run: |
           chmod +x ./gradlew
