@@ -81,6 +81,30 @@ jobs:
           curl --fail --location --retry 3 "$SOURCE_BASE/com/radolyn/ayugram/proprietary/AyuMessageUtils.java" -o "$TARGET/AyuMessageUtils.java"
           curl --fail --location --retry 3 "$SOURCE_BASE/com/radolyn/ayugram/proprietary/AyuHistoryHook.java" -o "$TARGET/AyuHistoryHook.java"
 
+          # Keep the compatibility snapshot Java 11 source-compatible with this project.
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("TMessagesProj/src/main/java/com/radolyn/ayugram/proprietary/AyuMessageUtils.java")
+          source = path.read_text()
+          replacements = {
+              "if (deserialized instanceof TLRPC.TL_messageMediaStory story) {":
+              "if (deserialized instanceof TLRPC.TL_messageMediaStory) {\n                        TLRPC.TL_messageMediaStory story = (TLRPC.TL_messageMediaStory) deserialized;",
+              "if (message.media instanceof TLRPC.TL_messageMediaStory story && story.storyItem != null && story.storyItem.media != null) {":
+              "if (message.media instanceof TLRPC.TL_messageMediaStory) {\n            TLRPC.TL_messageMediaStory story = (TLRPC.TL_messageMediaStory) message.media;\n            if (story.storyItem != null && story.storyItem.media != null) {",
+          }
+          for old, new in replacements.items():
+              if old not in source:
+                  raise SystemExit("Expected Java 16 pattern not found: " + old)
+              source = source.replace(old, new, 1)
+          # The second replacement introduces one nested if; close it before the original outer block ends.
+          source = source.replace(
+              "                return processAttachment(prefs.getAccountId(), storyMedia.photo);\n            }\n        }\n        File pathToMessage",
+              "                return processAttachment(prefs.getAccountId(), storyMedia.photo);\n            }\n            }\n        }\n        File pathToMessage",
+              1
+          )
+          path.write_text(source)
+          PY
+
           # Compatibility bridge: this TyuebxGram base stores these switches in AyuConfig.
           mkdir -p TMessagesProj/src/main/java/xyz/nextalone/nagram
           cat > TMessagesProj/src/main/java/xyz/nextalone/nagram/NaConfig.java <<'EOF'
