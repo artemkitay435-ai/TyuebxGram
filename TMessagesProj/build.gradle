@@ -222,9 +222,9 @@ android {
 
     variantFilter { variant ->
         def flavorName = variant.flavors[0].name
-        // Keep betaDebug and universal afatDebug available for TyuebxGram CI builds.
+        // Keep betaDebug, universal afatDebug, and phone-compatible arm64Debug available.
         setIgnore((variant.buildType.name == "release" && flavorName == "beta") ||
-                (variant.buildType.name == "debug" && flavorName != "beta" && flavorName != "afat"))
+                (variant.buildType.name == "debug" && flavorName != "beta" && flavorName != "afat" && flavorName != "arm64"))
     }
 
     bundle.language.enableSplit false
