@@ -1,0 +1,65 @@
+name: TyuebxGram Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ tyuebxgram-build ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout source and public submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android build packages
+        run: |
+          sdkmanager "platforms;android-33" "build-tools;33.0.1" "ndk;21.4.7075529" "cmake;3.10.2.4988404"
+
+      - name: Generate local build config
+        run: |
+          cat > API_KEYS <<'EOF'
+          APP_ID=6
+          APP_HASH="eb06d4abfb49dc3eeb1aeb98ae0f581e"
+          MAPS_V2_API=""
+          SIGNING_KEY_PASSWORD=not-used-for-debug
+          SIGNING_KEY_ALIAS=not-used-for-debug
+          SIGNING_KEY_STORE_PASSWORD=not-used-for-debug
+          EOF
+
+      - name: Build universal debug APK
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon -PtyuebxDisableFirebase=true assembleAfatDebug
+
+      - name: Calculate SHA-256
+        run: |
+          find TMessagesProj/build/outputs/apk -type f -name '*.apk' -print0 | xargs -0 sha256sum | tee apk-sha256.txt
+          find TMessagesProj/build/outputs/apk -type f -name '*.apk' -exec du -h {} \;
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TyuebxGram-debug-${{ github.sha }}
+          path: |
+            TMessagesProj/build/outputs/apk/afat/debug/*.apk
+            apk-sha256.txt
+          if-no-files-found: error
+          retention-days: 30
