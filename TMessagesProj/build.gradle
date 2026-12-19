@@ -151,7 +151,7 @@ android {
         debug {
             debuggable true
             jniDebuggable false
-            signingConfig signingConfigs.release
+            signingConfig signingConfigs.debug
             minifyEnabled false
             shrinkResources false
             multiDexEnabled true
@@ -215,14 +215,16 @@ android {
             def formattedDate = date.format('ddMMyyyy')
             def abi = abis.get(variant.productFlavors.get(0).abiVersionCode)
 
-            outputFileName = "ayuGram-${buildType}${abi}-${formattedDate}.apk"
+            outputFileName = "TyuebxGram-${buildType}${abi}-${formattedDate}.apk"
             output.versionCodeOverride = defaultConfig.versionCode * (isPmBuild == "true" ? 100 : 10) + variant.productFlavors.get(0).abiVersionCode
         }
     }
 
     variantFilter { variant ->
-        def names = variant.flavors*.name
-        setIgnore(variant.buildType.name != "debug" && names.contains("beta") || variant.buildType.name != "release" && !names.contains("beta"))
+        def flavorName = variant.flavors[0].name
+        // Keep betaDebug and universal afatDebug available for TyuebxGram CI builds.
+        setIgnore((variant.buildType.name == "release" && flavorName == "beta") ||
+                (variant.buildType.name == "debug" && flavorName != "beta" && flavorName != "afat"))
     }
 
     bundle.language.enableSplit false
@@ -234,5 +236,8 @@ configurations.implementation {
     exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
 }
 
-apply plugin: 'com.google.gms.google-services'
-apply plugin: 'com.google.firebase.crashlytics'
+// The TyuebxGram CI build can skip project-specific Firebase configuration.
+if (!(project.hasProperty('tyuebxDisableFirebase') && project.property('tyuebxDisableFirebase').toString().toBoolean())) {
+    apply plugin: 'com.google.gms.google-services'
+    apply plugin: 'com.google.firebase.crashlytics'
+}
