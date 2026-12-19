@@ -122,23 +122,23 @@ jobs:
           }
           EOF
 
-      - name: Build universal debug APK (diagnostic)
+      - name: Build ARM64 debug APK
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon --stacktrace assembleAfatDebug
+          ./gradlew --no-daemon --stacktrace -PtyuebxDisableFirebase=true assembleArm64Debug
 
       - name: Calculate APK checksum
         if: success()
         run: |
-          find TMessagesProj/build/outputs/apk/afat/debug -maxdepth 1 -type f -name '*.apk' -print0 | xargs -0 sha256sum | tee apk-sha256.txt
+          find TMessagesProj/build/outputs/apk/arm64/debug -maxdepth 1 -type f -name '*.apk' -print0 | xargs -0 sha256sum | tee apk-sha256.txt
 
       - name: Upload APK artifact
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: TyuebxGram-public-test-${{ github.sha }}
+          name: TyuebxGram-arm64-debug-${{ github.sha }}
           path: |
-            TMessagesProj/build/outputs/apk/afat/debug/*.apk
+            TMessagesProj/build/outputs/apk/arm64/debug/*.apk
             apk-sha256.txt
           if-no-files-found: error
           retention-days: 14
