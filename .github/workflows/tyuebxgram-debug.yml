@@ -19,6 +19,7 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0
+          token: ${{ secrets.GH_TOKEN != '' && secrets.GH_TOKEN || github.token }}
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -66,8 +67,8 @@ jobs:
 
       - name: Verify proprietary source submodule
         run: |
-          test -f TMessagesProj/src/main/java/com/radolyn/ayugram/proprietary/AyuMessageUtils.java || {
-            echo "::error::AyuGram proprietary submodule is unavailable or incomplete."
+          test -d TMessagesProj/src/main/java/com/radolyn/ayugram/proprietary/.git || test -f TMessagesProj/src/main/java/com/radolyn/ayugram/proprietary/AyuMessageUtils.java || {
+            echo "::error::AyuGram proprietary submodule is unavailable or incomplete. Add a repository-access token as the GH_TOKEN Actions secret if the submodule is private."
             exit 1
           }
 
